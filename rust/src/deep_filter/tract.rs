@@ -53,7 +53,7 @@ impl DfParams {
             } else if path.ends_with("config.ini") {
                 config =
                     Ini::read_from(&mut file).context("Could not load config from tar file.")?;
-            } else {
+            } else if !path.ends_with("version.txt") {
                 log::warn!("Found non-matching item in model tar file: {:?}", path)
             }
         }

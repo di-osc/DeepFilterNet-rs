@@ -5,8 +5,45 @@ from pathlib import Path
 import subprocess
 
 import numpy as np
+import pytest
 
-from deepfilternet_rs import DeepFilterNetRealtime
+from deepfilternet_rs import DeepFilterNet, DeepFilterNetRealtime, Hush
+
+
+@pytest.mark.parametrize(
+    ("model_type", "sample_rate", "frame_length"),
+    [(DeepFilterNet, 48000, 480), (Hush, 16000, 160)],
+)
+def test_bundled_model_push_and_finish(
+    model_type: type[DeepFilterNetRealtime], sample_rate: int, frame_length: int
+) -> None:
+    model = model_type()
+    assert model.sample_rate == sample_rate
+    assert model.frame_length == frame_length
+
+    time = np.arange(frame_length * 8 + 13) / sample_rate
+    audio = (0.1 * np.sin(2 * np.pi * 220 * time)).astype(np.float32)
+    chunk_size = frame_length - 1
+    chunks = [
+        model.push(audio[start : start + chunk_size])
+        for start in range(0, audio.size, chunk_size)
+    ]
+    assert chunks[0].size == 0
+    tail = model.finish()
+    assert tail.shape == (frame_length,)
+    output = np.concatenate([*chunks, tail])
+    assert output.dtype == np.float32
+    assert np.isfinite(output).all()
+    assert np.any(output != 0)
+
+    reference = model_type()
+    np.testing.assert_array_equal(
+        output,
+        np.concatenate([reference.process_chunk(audio), reference.finalize()]),
+    )
+    assert model.finish().size == 0
+    with pytest.raises(RuntimeError, match="processor is closed"):
+        model.push(audio)
 
 
 def test_deepfilternet_realtime_smoke() -> None:

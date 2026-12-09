@@ -9,14 +9,16 @@ from numpy.typing import NDArray
 from deepfilternet_rs._native import DeepFilterNetRealtime as _DeepFilterNetRealtime
 
 Float32Array = NDArray[np.float32]
+_DEEPFILTER_MODEL = "DeepFilterNet3_onnx.tar.gz"
+
+
+def _bundled_model_path(filename: str) -> Path:
+    return Path(resources.files("deepfilternet_rs.models").joinpath(filename))
 
 
 def get_default_model_path() -> Path:
     """Return the bundled default DeepFilterNet model path inside the package."""
-    model_resource = resources.files("deepfilternet_rs.models").joinpath(
-        "DeepFilterNet3_onnx.tar.gz"
-    )
-    return Path(model_resource)
+    return _bundled_model_path(_DEEPFILTER_MODEL)
 
 
 class DeepFilterNetRealtime:
@@ -25,6 +27,8 @@ class DeepFilterNetRealtime:
     This wrapper resolves the bundled default model path in Python and forwards
     all processing calls to the Rust runtime.
     """
+
+    _default_model_filename = _DEEPFILTER_MODEL
 
     def __init__(
         self,
@@ -42,10 +46,8 @@ class DeepFilterNetRealtime:
         Parameters
         ----------
         model_path:
-            Optional path to an official DeepFilterNet ``.tar.gz`` model. If
-            omitted, the bundled package model is used. Pass an explicit path
-            when you want to compare another model package or pin a specific
-            model file outside the installed Python package.
+            Optional path to a compatible ONNX ``.tar.gz`` model bundle.
+            Defaults to the bundled model selected by the processor class.
         atten_lim:
             Maximum attenuation in dB. Lower values keep more of the original
             background sound and ambience, which can feel more natural but may
@@ -89,11 +91,10 @@ class DeepFilterNetRealtime:
             obvious ways, so it is best changed only when comparing outputs
             carefully.
         """
-        resolved_model_path = (
-            str(get_default_model_path()) if model_path is None else str(model_path)
-        )
+        if model_path is None:
+            model_path = _bundled_model_path(self._default_model_filename)
         self._inner = _DeepFilterNetRealtime(
-            model_path=resolved_model_path,
+            model_path=str(model_path),
             atten_lim=atten_lim,
             log_level=log_level,
             compensate_delay=compensate_delay,
@@ -110,8 +111,16 @@ class DeepFilterNetRealtime:
 
     @property
     def frame_length(self) -> int:
-        """Frame hop length in samples expected by :meth:`process_chunk`."""
+        """Model hop size in samples. Input chunks can be any length."""
         return self._inner.frame_length
+
+    def push(self, audio_chunk: Float32Array) -> Float32Array:
+        """Process mono float32 audio at sample_rate, buffering partial frames."""
+        return self.process_chunk(audio_chunk)
+
+    def finish(self) -> Float32Array:
+        """Process any buffered partial frame with zero padding and close."""
+        return self.finalize()
 
     def process_chunk(self, audio: Float32Array) -> Float32Array:
         """Process a one-dimensional ``float32`` audio chunk."""
@@ -126,4 +135,20 @@ class DeepFilterNetRealtime:
         self._inner.close()
 
 
-__all__ = ["DeepFilterNetRealtime", "Float32Array", "get_default_model_path"]
+class DeepFilterNet(DeepFilterNetRealtime):
+    """Streaming denoiser with bundled 48 kHz DeepFilterNet3 weights."""
+
+
+class Hush(DeepFilterNetRealtime):
+    """Streaming denoiser with bundled 16 kHz Hush weights."""
+
+    _default_model_filename = "advanced_dfnet16k_model_best_onnx.tar.gz"
+
+
+__all__ = [
+    "DeepFilterNet",
+    "Hush",
+    "DeepFilterNetRealtime",
+    "Float32Array",
+    "get_default_model_path",
+]

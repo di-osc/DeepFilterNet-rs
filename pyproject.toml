@@ -1,6 +1,6 @@
 [project]
 name = "deepfilternet-rs"
-version = "0.1.1"
+version = "0.2.0"
 description = "PyO3 bindings for the official DeepFilterNet Rust realtime runtime"
 readme = "README.md"
 authors = [{ name = "di-osc" }]
@@ -46,4 +46,5 @@ features = ["pyo3/extension-module"]
 include = [
     "python/deepfilternet_rs/py.typed",
     "python/deepfilternet_rs/models/*.tar.gz",
+    "python/deepfilternet_rs/models/Hush-LICENSE",
 ]
