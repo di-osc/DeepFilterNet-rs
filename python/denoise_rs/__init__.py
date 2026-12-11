@@ -6,14 +6,14 @@ from pathlib import Path
 import numpy as np
 from numpy.typing import NDArray
 
-from deepfilternet_rs._native import DeepFilterNetRealtime as _DeepFilterNetRealtime
+from ._native import DeepFilterNetRealtime as _DeepFilterNetRealtime
 
 Float32Array = NDArray[np.float32]
 _DEEPFILTER_MODEL = "DeepFilterNet3_onnx.tar.gz"
 
 
 def _bundled_model_path(filename: str) -> Path:
-    return Path(resources.files("deepfilternet_rs.models").joinpath(filename))
+    return Path(resources.files("denoise_rs.models").joinpath(filename))
 
 
 def get_default_model_path() -> Path:

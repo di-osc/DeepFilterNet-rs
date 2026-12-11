@@ -7,7 +7,7 @@ import subprocess
 import numpy as np
 import pytest
 
-from deepfilternet_rs import DeepFilterNet, DeepFilterNetRealtime, Hush
+from denoise_rs import DeepFilterNet, DeepFilterNetRealtime, Hush
 
 
 @pytest.mark.parametrize(
@@ -84,7 +84,7 @@ def test_deepfilternet_realtime_accepts_snr_threshold_kwargs() -> None:
 def test_cli_uses_packaged_default_model_when_model_path_is_none(
     monkeypatch, tmp_path: Path
 ) -> None:
-    from deepfilternet_rs import cli
+    from denoise_rs import cli
 
     input_path = tmp_path / "input.wav"
     output_path = tmp_path / "output.wav"
@@ -125,7 +125,7 @@ def test_cli_uses_packaged_default_model_when_model_path_is_none(
 def test_cli_prefers_explicit_model_path_over_packaged_default(
     monkeypatch, tmp_path: Path
 ) -> None:
-    from deepfilternet_rs import cli
+    from denoise_rs import cli
 
     input_path = tmp_path / "input.wav"
     output_path = tmp_path / "output.wav"
@@ -167,7 +167,7 @@ def test_cli_prefers_explicit_model_path_over_packaged_default(
 
 
 def test_cli_parser_defaults() -> None:
-    from deepfilternet_rs.cli import build_parser
+    from denoise_rs.cli import build_parser
 
     args = build_parser().parse_args(["input.wav", "output.wav"])
 
@@ -186,7 +186,7 @@ def test_cli_parser_defaults() -> None:
 def test_cli_processes_wav_with_runtime_defaults(
     tmp_path: Path, monkeypatch
 ) -> None:
-    from deepfilternet_rs import cli
+    from denoise_rs import cli
 
     input_path = tmp_path / "input.wav"
     output_path = tmp_path / "output.wav"
@@ -271,7 +271,7 @@ def test_cli_processes_wav_with_runtime_defaults(
 def test_cli_uses_ffmpeg_for_decode_resample_and_encode(
     tmp_path: Path, monkeypatch
 ) -> None:
-    from deepfilternet_rs import cli
+    from denoise_rs import cli
 
     input_path = tmp_path / "input.mp3"
     output_path = tmp_path / "output.flac"
@@ -353,7 +353,7 @@ def test_cli_uses_ffmpeg_for_decode_resample_and_encode(
 def test_cli_maps_trace_log_level_to_ffmpeg_trace(
     tmp_path: Path, monkeypatch
 ) -> None:
-    from deepfilternet_rs import cli
+    from denoise_rs import cli
 
     input_path = tmp_path / "input.mp3"
     output_path = tmp_path / "output.flac"
@@ -397,7 +397,7 @@ def test_cli_maps_trace_log_level_to_ffmpeg_trace(
 
 
 def test_cli_passes_custom_snr_thresholds(monkeypatch, tmp_path: Path) -> None:
-    from deepfilternet_rs import cli
+    from denoise_rs import cli
 
     input_path = tmp_path / "input.wav"
     output_path = tmp_path / "output.wav"

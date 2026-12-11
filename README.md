@@ -1,21 +1,23 @@
-# DeepFilterNet-rs
+# Denoise.rs
 
-Real-time speech enhancement in Python using the DeepFilterNet Rust runtime.
+Real-time speech denoising in Rust, with Python bindings.
 DeepFilterNet3 and Hush weights are included for offline use.
 
 ## Install
 
 ```bash
-pip install deepfilternet-rs
+pip install .
 ```
 
-Requires Python 3.10–3.12. Building from source also requires Rust.
+Install from a repository checkout with Python 3.10–3.12 and Rust.
+The previous PyPI release is [deepfilternet-rs](https://pypi.org/project/deepfilternet-rs/),
+which uses the `deepfilternet_rs` import and `deepfilternet` command.
 
 ## Python
 
 ```python
 import numpy as np
-from deepfilternet_rs import DeepFilterNet, Hush
+from denoise_rs import DeepFilterNet, Hush
 
 model = DeepFilterNet()  # 48 kHz, 480-sample hop
 # model = Hush()        # 16 kHz, 160-sample hop
@@ -39,9 +41,9 @@ tail = model.finish()
 ## CLI
 
 ```bash
-deepfilternet input.wav output.wav
-deepfilternet input.wav output.wav --model-path /path/to/hush-onnx.tar.gz
-deepfilternet --help
+denoise-rs input.wav output.wav
+denoise-rs input.wav output.wav --model-path /path/to/hush-onnx.tar.gz
+denoise-rs --help
 ```
 
 The CLI requires FFmpeg and converts input to mono at the model's sample rate.
@@ -57,7 +59,7 @@ is Weya AI's [Hush demo recording](https://huggingface.co/weya-ai/hush/resolve/m
 The [Python example](examples/hush_denoise.py) feeds 100 ms chunks to `Hush.push()`.
 
 ```bash
-deepfilternet examples/audio/original.wav deepfilternet3.wav
+denoise-rs examples/audio/original.wav deepfilternet3.wav
 python examples/hush_denoise.py examples/audio/original.wav hush.wav
 python examples/hush_denoise.py examples/audio/original.wav trimmed.wav --trim-silence
 ```
@@ -70,4 +72,4 @@ The file example is adapted from [Hush's WAV demo](https://github.com/pulp-visio
 
 The Rust runtime is based on [DeepFilterNet v0.5.6](https://github.com/Rikorose/DeepFilterNet/tree/v0.5.6).
 The bundled Hush weights are distributed under Apache 2.0.
-[Hush model](https://huggingface.co/weya-ai/hush) · [License](python/deepfilternet_rs/models/Hush-LICENSE)
+[Hush model](https://huggingface.co/weya-ai/hush) · [License](python/denoise_rs/models/Hush-LICENSE)

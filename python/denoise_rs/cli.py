@@ -8,13 +8,13 @@ import subprocess
 import numpy as np
 from jsonargparse import ArgumentParser
 
-from deepfilternet_rs import DeepFilterNetRealtime, get_default_model_path
+from . import DeepFilterNetRealtime, get_default_model_path
 
 
 def build_parser() -> ArgumentParser:
     parser = ArgumentParser(
-        prog="deepfilternet",
-        description="Denoise an audio file with DeepFilterNet via ffmpeg I/O.",
+        prog="denoise-rs",
+        description="Denoise an audio file with DeepFilterNet3 or Hush via FFmpeg.",
     )
     parser.add_argument("input_path", type=Path, help="Input audio file path.")
     parser.add_argument("output_path", type=Path, help="Output audio file path.")
@@ -23,9 +23,8 @@ def build_parser() -> ArgumentParser:
         type=Path,
         default=None,
         help=(
-            "Optional DeepFilterNet model archive path. Leave unset to use the bundled "
-            "default model. Use this when you want to switch to another official model "
-            "package without changing code."
+            "Path to a compatible ONNX .tar.gz model bundle. Defaults to the bundled "
+            "DeepFilterNet3 model."
         ),
     )
     parser.add_argument(

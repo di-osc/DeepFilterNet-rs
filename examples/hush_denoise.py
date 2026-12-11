@@ -9,7 +9,7 @@ from pathlib import Path
 
 import numpy as np
 
-from deepfilternet_rs import Hush
+from denoise_rs import Hush
 
 
 def main() -> None:

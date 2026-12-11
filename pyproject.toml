@@ -1,7 +1,7 @@
 [project]
-name = "deepfilternet-rs"
+name = "denoise-rs"
 version = "0.2.0"
-description = "PyO3 bindings for the official DeepFilterNet Rust realtime runtime"
+description = "Real-time speech denoising with DeepFilterNet3 and Hush"
 readme = "README.md"
 authors = [{ name = "di-osc" }]
 requires-python = ">=3.10, <3.13"
@@ -21,12 +21,12 @@ classifiers = [
 dependencies = ["numpy>=1.24", "jsonargparse>=4.35,<5"]
 
 [project.scripts]
-deepfilternet = "deepfilternet_rs.cli:main"
+denoise-rs = "denoise_rs.cli:main"
 
 [project.urls]
-Homepage = "https://github.com/di-osc/DeepFilterNet-rs"
-Repository = "https://github.com/di-osc/DeepFilterNet-rs"
-Issues = "https://github.com/di-osc/DeepFilterNet-rs/issues"
+Homepage = "https://github.com/di-osc/Denoise.rs"
+Repository = "https://github.com/di-osc/Denoise.rs"
+Issues = "https://github.com/di-osc/Denoise.rs/issues"
 
 [build-system]
 requires = ["maturin>=1.8,<2.0"]
@@ -41,10 +41,10 @@ cache-keys = [
 
 [tool.maturin]
 python-source = "python"
-module-name = "deepfilternet_rs._native"
+module-name = "denoise_rs._native"
 features = ["pyo3/extension-module"]
 include = [
-    "python/deepfilternet_rs/py.typed",
-    "python/deepfilternet_rs/models/*.tar.gz",
-    "python/deepfilternet_rs/models/Hush-LICENSE",
+    "python/denoise_rs/py.typed",
+    "python/denoise_rs/models/*.tar.gz",
+    "python/denoise_rs/models/Hush-LICENSE",
 ]
