@@ -7,7 +7,7 @@ resolution-markers = [
 ]
 
 [[package]]
-name = "denoise-rs"
+name = "speech-denoise-rs"
 version = "0.3.0"
 source = { editable = "." }
 dependencies = [

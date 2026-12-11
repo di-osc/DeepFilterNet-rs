@@ -5,11 +5,11 @@ Real-time speech denoising with DeepFilterNet3 and Hush.
 ## Install
 
 ```sh
-pip install "git+https://github.com/di-osc/Denoise.rs.git@v0.3.0"
+pip install speech-denoise-rs
 cargo add denoise-rs
 ```
 
-The Python source build requires Python 3.10–3.12 and Rust.
+Python 3.10–3.12 is supported.
 
 ## Python
 
