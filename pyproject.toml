@@ -1,6 +1,6 @@
 [project]
 name = "denoise-rs"
-version = "0.2.0"
+version = "0.3.0"
 description = "Real-time speech denoising with DeepFilterNet3 and Hush"
 readme = "README.md"
 authors = [{ name = "di-osc" }]
@@ -42,9 +42,10 @@ cache-keys = [
 [tool.maturin]
 python-source = "python"
 module-name = "denoise_rs._native"
-features = ["pyo3/extension-module"]
+features = ["python"]
 include = [
     "python/denoise_rs/py.typed",
     "python/denoise_rs/models/*.tar.gz",
     "python/denoise_rs/models/Hush-LICENSE",
+    "python/denoise_rs/models/DeepFilterNet-LICENSE",
 ]

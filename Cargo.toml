@@ -1,19 +1,19 @@
 [package]
 name = "denoise-rs"
-version = "0.2.0"
+version = "0.3.0"
 edition = "2021"
-publish = false
 license = "MIT"
 description = "Real-time speech denoising with DeepFilterNet3 and Hush"
 repository = "https://github.com/di-osc/Denoise.rs"
+exclude = ["python/denoise_rs/models/*.tar.gz"]
 
 [lib]
-name = "_native"
-crate-type = ["cdylib"]
+crate-type = ["rlib", "cdylib"]
 path = "rust/src/lib.rs"
 
 [features]
 default = ["tract"]
+python = ["tract", "dep:env_logger", "dep:numpy", "dep:pyo3", "pyo3/extension-module"]
 default-model = []
 default-model-ll = []
 timings = []
@@ -32,15 +32,15 @@ flac = []
 
 [dependencies]
 anyhow = "1.0"
-env_logger = "0.10"
+env_logger = { version = "0.10", optional = true }
 flate2 = "1.0.24"
 ini = { package = "rust-ini", version = "^0.19" }
 itertools = "0.10"
 log = { version = "0.4", features = ["std"] }
 ndarray = "0.15"
 num-complex = { version = "^0.4", features = ["serde"] }
-numpy = "0.22"
-pyo3 = { version = "0.22", features = ["extension-module"] }
+numpy = { version = "0.22", optional = true }
+pyo3 = { version = "0.22", optional = true }
 realfft = "^3.1.0"
 rubato = "0.14"
 tar = "0.4.38"

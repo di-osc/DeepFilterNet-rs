@@ -1,69 +1,41 @@
-use anyhow::{Context, Result};
-use log::LevelFilter;
+#![cfg(feature = "tract")]
+
+use std::path::Path;
+
+use anyhow::{bail, Context, Result};
 use ndarray::Array2;
-use numpy::{PyArray1, PyReadonlyArray1};
-use pyo3::exceptions::PyRuntimeError;
-use pyo3::prelude::*;
-use pyo3::types::PyModule;
-use std::sync::Once;
 
 #[path = "deep_filter/lib.rs"]
 mod deep_filter;
+#[cfg(feature = "python")]
+mod python;
 
-use crate::deep_filter::tract::{DfParams, DfTract, ReduceMask, RuntimeParams};
+use deep_filter::tract::{DfParams, DfTract, ReduceMask, RuntimeParams};
 
-static LOGGER_INIT: Once = Once::new();
-
-fn to_py_err(err: anyhow::Error) -> PyErr {
-    let details = err
-        .chain()
-        .map(|cause| cause.to_string())
-        .collect::<Vec<_>>()
-        .join(": ");
-    PyRuntimeError::new_err(details)
-}
-
-#[pyclass(unsendable)]
-struct DeepFilterNetRealtime {
+/// Stateful enhancement of mono PCM audio with a DeepFilterNet3-compatible model.
+pub struct Denoiser {
     model: DfTract,
     pending: Vec<f32>,
     samples_to_drop: usize,
     closed: bool,
 }
 
-#[pymethods]
-impl DeepFilterNetRealtime {
-    #[new]
-    #[pyo3(signature = (
-        model_path=None,
-        atten_lim=100.0,
-        log_level=None,
-        compensate_delay=true,
-        post_filter_beta=0.0,
-        min_db_thresh=-15.0,
-        max_db_erb_thresh=35.0,
-        max_db_df_thresh=35.0
-    ))]
-    fn new(
-        model_path: Option<String>,
-        atten_lim: f32,
-        log_level: Option<String>,
+impl Denoiser {
+    /// Load a compatible ONNX model archive with the default streaming settings.
+    pub fn from_path(path: impl AsRef<Path>) -> Result<Self> {
+        let runtime = RuntimeParams::new(1, 0.0, 100.0, -15.0, 35.0, 35.0, ReduceMask::NONE);
+        Self::from_path_with_options(path.as_ref(), &runtime, true)
+    }
+
+    fn from_path_with_options(
+        path: &Path,
+        runtime: &RuntimeParams,
         compensate_delay: bool,
-        post_filter_beta: f32,
-        min_db_thresh: f32,
-        max_db_erb_thresh: f32,
-        max_db_df_thresh: f32,
-    ) -> PyResult<Self> {
-        init_logging(log_level.as_deref());
-        let model = create_model(
-            model_path,
-            atten_lim,
-            post_filter_beta,
-            min_db_thresh,
-            max_db_erb_thresh,
-            max_db_df_thresh,
-        )
-        .map_err(to_py_err)?;
+    ) -> Result<Self> {
+        let params =
+            DfParams::new(path.to_path_buf()).context("Could not load DeepFilterNet model")?;
+        let model =
+            DfTract::new(params, runtime).context("Could not initialize DeepFilterNet runtime")?;
         let samples_to_drop = if compensate_delay {
             model.fft_size - model.hop_size + model.lookahead * model.hop_size
         } else {
@@ -77,55 +49,52 @@ impl DeepFilterNetRealtime {
         })
     }
 
-    #[getter]
-    fn sample_rate(&self) -> usize {
+    /// Input and output sample rate in Hz.
+    pub fn sample_rate(&self) -> usize {
         self.model.sr
     }
 
-    #[getter]
-    fn frame_length(&self) -> usize {
+    /// Model hop size in samples.
+    pub fn frame_length(&self) -> usize {
         self.model.hop_size
     }
 
-    fn process_chunk<'py>(
-        &mut self,
-        py: Python<'py>,
-        audio: PyReadonlyArray1<'py, f32>,
-    ) -> PyResult<Bound<'py, PyArray1<f32>>> {
-        if self.closed {
-            return Err(PyRuntimeError::new_err(
-                "DeepFilterNetRealtime processor is closed",
-            ));
-        }
-        let input = audio.as_slice()?;
-        self.pending.extend_from_slice(input);
-        let output = self.process_available_frames().map_err(to_py_err)?;
-        Ok(PyArray1::from_vec_bound(py, output))
+    /// Process mono PCM samples at the model's sample rate, buffering partial frames.
+    pub fn push(&mut self, audio: &[f32]) -> Result<Vec<f32>> {
+        self.ensure_open()?;
+        self.pending.extend_from_slice(audio);
+        self.process_available_frames()
     }
 
-    fn finalize<'py>(&mut self, py: Python<'py>) -> PyResult<Bound<'py, PyArray1<f32>>> {
+    /// Process any buffered partial frame with zero padding and close the stream.
+    pub fn finish(&mut self) -> Result<Vec<f32>> {
         if self.closed {
-            return Ok(PyArray1::from_vec_bound(py, Vec::new()));
+            return Ok(Vec::new());
         }
         let output = if self.pending.is_empty() {
             Vec::new()
         } else {
             let hop_size = self.model.hop_size;
             self.pending.resize(hop_size, 0.0);
-            self.process_available_frames().map_err(to_py_err)?
+            self.process_available_frames()?
         };
-        self.pending.clear();
-        self.closed = true;
-        Ok(PyArray1::from_vec_bound(py, output))
+        self.close();
+        Ok(output)
     }
 
-    fn close(&mut self) {
+    /// Discard pending audio and close the stream.
+    pub fn close(&mut self) {
         self.pending.clear();
         self.closed = true;
     }
-}
 
-impl DeepFilterNetRealtime {
+    fn ensure_open(&self) -> Result<()> {
+        if self.closed {
+            bail!("DeepFilterNetRealtime processor is closed");
+        }
+        Ok(())
+    }
+
     fn process_available_frames(&mut self) -> Result<Vec<f32>> {
         let hop_size = self.model.hop_size;
         let mut output = Vec::new();
@@ -147,59 +116,4 @@ impl DeepFilterNetRealtime {
         }
         Ok(output)
     }
-}
-
-fn create_model(
-    model_path: Option<String>,
-    atten_lim: f32,
-    post_filter_beta: f32,
-    min_db_thresh: f32,
-    max_db_erb_thresh: f32,
-    max_db_df_thresh: f32,
-) -> Result<DfTract> {
-    if post_filter_beta < 0.0 {
-        return Err(anyhow::anyhow!("post_filter_beta must be >= 0"));
-    }
-    let r_params = RuntimeParams::default_with_ch(1)
-        .with_atten_lim(atten_lim)
-        .with_thresholds(min_db_thresh, max_db_erb_thresh, max_db_df_thresh)
-        .with_post_filter(post_filter_beta)
-        .with_mask_reduce(ReduceMask::NONE);
-    let df_params = match model_path {
-        Some(path) => DfParams::new(path.into()).context("Could not load DeepFilterNet model")?,
-        None => {
-            return Err(anyhow::anyhow!(
-                "No default model is embedded in the Rust extension; provide a model path"
-            ))
-        }
-    };
-    DfTract::new(df_params, &r_params).context("Could not initialize DeepFilterNet runtime")
-}
-
-fn init_logging(log_level: Option<&str>) {
-    LOGGER_INIT.call_once(|| {
-        let mut builder = env_logger::Builder::new();
-        builder.filter_level(LevelFilter::Trace);
-        builder.format_timestamp(None);
-        let _ = builder.try_init();
-    });
-    log::set_max_level(parse_log_level(log_level));
-}
-
-fn parse_log_level(log_level: Option<&str>) -> LevelFilter {
-    match log_level.unwrap_or("warn").to_ascii_lowercase().as_str() {
-        "off" => LevelFilter::Off,
-        "error" => LevelFilter::Error,
-        "warn" | "warning" => LevelFilter::Warn,
-        "info" => LevelFilter::Info,
-        "debug" => LevelFilter::Debug,
-        "trace" => LevelFilter::Trace,
-        _ => LevelFilter::Warn,
-    }
-}
-
-#[pymodule]
-fn _native(_py: Python<'_>, m: &Bound<'_, PyModule>) -> PyResult<()> {
-    m.add_class::<DeepFilterNetRealtime>()?;
-    Ok(())
 }
