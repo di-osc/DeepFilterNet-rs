@@ -46,6 +46,26 @@ deepfilternet --help
 
 The CLI requires FFmpeg and converts input to mono at the model's sample rate.
 
+## Audio comparison
+
+[Original (16 kHz)](examples/audio/original.wav) ·
+[DeepFilterNet3 (48 kHz)](examples/audio/deepfilternet3.wav) ·
+[Hush (16 kHz)](examples/audio/hush.wav)
+
+Both outputs use the default model settings and retain pauses. The original
+is Weya AI's [Hush demo recording](https://huggingface.co/weya-ai/hush/resolve/main/assets/audio/sample_00006_raw.wav).
+The [Python example](examples/hush_denoise.py) feeds 100 ms chunks to `Hush.push()`.
+
+```bash
+deepfilternet examples/audio/original.wav deepfilternet3.wav
+python examples/hush_denoise.py examples/audio/original.wav hush.wav
+python examples/hush_denoise.py examples/audio/original.wav trimmed.wav --trim-silence
+```
+
+`--trim-silence` applies FFmpeg's level-based filter after enhancement.
+It shortens long pauses below −45 dBFS to roughly 0.4 seconds.
+The file example is adapted from [Hush's WAV demo](https://github.com/pulp-vision/Hush/blob/9f6414e91461a8f4bdf9840c0cdcdcb7da986339/deployment/examples/python/denoise_ctypes.py).
+
 ## Credits
 
 The Rust runtime is based on [DeepFilterNet v0.5.6](https://github.com/Rikorose/DeepFilterNet/tree/v0.5.6).
