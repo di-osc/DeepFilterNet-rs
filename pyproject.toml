@@ -1,5 +1,5 @@
 [project]
-name = "speech-denoise-rs"
+name = "voice-denoisers"
 version = "0.3.0"
 description = "Real-time speech denoising with DeepFilterNet3 and Hush"
 readme = "README.md"

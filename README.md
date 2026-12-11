@@ -5,11 +5,13 @@ Real-time speech denoising with DeepFilterNet3 and Hush.
 ## Install
 
 ```sh
-pip install speech-denoise-rs
+pip install voice-denoisers
 cargo add denoise-rs
 ```
 
 Python 3.10–3.12 is supported.
+If you installed `speech-denoise-rs`, uninstall it before switching. Both
+distributions provide the `denoise_rs` module.
 
 ## Python
 
